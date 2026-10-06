@@ -197,9 +197,10 @@ Project goals:
 
 ### Checklist
 - [x] Add a dedicated 30-day historical seed utility (`npm run seed`) with source-supported date ranges and idempotent inserts
-- [ ] Validate feed quality and dedupe behavior against historical data
-- [ ] Confirm the public site renders correctly in light and dark modes
-- [ ] Validate admin moderation flows and keyboard interactions
+- [x] Validate feed quality and dedupe behavior against historical data with deterministic 30-day ingestion tests
+- [x] Confirm the public site renders correctly in light and dark modes, and persists the selected theme
+- [x] Validate authenticated admin queue rendering, status/platform filters, and J/K selection navigation without submitting moderation actions
+- [ ] Validate approve/reject mutations end-to-end
 - [ ] Validate Netlify deployment and Supabase connectivity
 - [ ] Confirm cron schedule is active and executed once per day at 04:00 UTC
 - [ ] Perform a final production smoke test on key public and admin routes
