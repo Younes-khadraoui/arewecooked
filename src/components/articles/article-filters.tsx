@@ -1,4 +1,5 @@
 import { articlePlatforms } from "@/lib/article-platforms";
+import { articleCategories } from "@/lib/article-categories";
 
 export function ArticleFilters({
   action,
@@ -6,12 +7,14 @@ export function ArticleFilters({
   query = "",
   sort = "latest",
   status,
+  category = "",
 }: {
   action: string;
   platform: string;
   query?: string;
   sort?: "latest" | "oldest";
   status?: "pending" | "rejected";
+  category?: string;
 }) {
   return (
     <form
@@ -52,6 +55,27 @@ export function ArticleFilters({
           {articlePlatforms.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="grid min-w-[190px] gap-1.5">
+        <label
+          className="text-xs font-medium text-muted-foreground"
+          htmlFor={`${action}-category`}
+        >
+          Category
+        </label>
+        <select
+          className="min-h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+          defaultValue={category}
+          id={`${action}-category`}
+          name="category"
+        >
+          <option value="">All categories</option>
+          {articleCategories.map((item) => (
+            <option key={item} value={item}>
+              {item}
             </option>
           ))}
         </select>

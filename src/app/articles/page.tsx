@@ -5,6 +5,7 @@ import { ArticleList } from "@/components/articles/article-list";
 import { Pagination } from "@/components/pagination";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { findArticlePlatform } from "@/lib/article-platforms";
+import { findArticleCategory } from "@/lib/article-categories";
 import { createClient } from "@/lib/supabase/server";
 
 const pageSize = 10;
@@ -14,6 +15,7 @@ function buildPageHref(
   platform: string,
   sort: string,
   query: string,
+  category: string,
 ) {
   const params = new URLSearchParams();
   if (platform) {
@@ -24,6 +26,9 @@ function buildPageHref(
   }
   if (query) {
     params.set("q", query);
+  }
+  if (category) {
+    params.set("category", category);
   }
   if (page > 1) {
     params.set("page", String(page));
@@ -46,6 +51,7 @@ export default async function ArticlesPage({
     platform?: string | string[];
     q?: string | string[];
     sort?: string | string[];
+    category?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -54,6 +60,10 @@ export default async function ArticlesPage({
   const searchQuery =
     typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const sort = params.sort === "oldest" ? "oldest" : "latest";
+  const category =
+    typeof params.category === "string"
+      ? findArticleCategory(params.category)
+      : undefined;
   const requestedPage =
     typeof params.page === "string" && /^\d+$/.test(params.page)
       ? Math.max(1, Number(params.page))
@@ -61,7 +71,7 @@ export default async function ArticlesPage({
   const supabase = await createClient();
   let query = supabase
     .from("entries")
-    .select("id,title,source_name,original_url,source_excerpt,published_at", {
+    .select("id,title,source_name,original_url,source_excerpt,published_at,primary_category", {
       count: "exact",
     })
     .eq("status", "published")
@@ -69,6 +79,9 @@ export default async function ArticlesPage({
 
   if (platform) {
     query = query.in("source_name", [...platform.sourceNames]);
+  }
+  if (category) {
+    query = query.eq("primary_category", category);
   }
   if (searchQuery) {
     query = query.ilike("title", `%${searchQuery.replace(/[\\%_]/g, "\\$&")}%`);
@@ -86,7 +99,15 @@ export default async function ArticlesPage({
   const totalCount = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   if (requestedPage > totalPages) {
-    redirect(buildPageHref(totalPages, platform?.value ?? "", sort, searchQuery));
+    redirect(
+      buildPageHref(
+        totalPages,
+        platform?.value ?? "",
+        sort,
+        searchQuery,
+        category ?? "",
+      ),
+    );
   }
 
   return (
@@ -144,11 +165,18 @@ export default async function ArticlesPage({
           platform={platform?.value ?? ""}
           query={searchQuery}
           sort={sort}
+          category={category ?? ""}
         />
         <ArticleList entries={data ?? []} headingLevel="h2" />
         <Pagination
           hrefForPage={(page) =>
-            buildPageHref(page, platform?.value ?? "", sort, searchQuery)
+            buildPageHref(
+              page,
+              platform?.value ?? "",
+              sort,
+              searchQuery,
+              category ?? "",
+            )
           }
           page={requestedPage}
           totalPages={totalPages}

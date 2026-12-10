@@ -2,7 +2,13 @@ import type { EntryRow } from "@/lib/database.types";
 
 export type PublishedArticle = Pick<
   EntryRow,
-  "id" | "title" | "source_name" | "original_url" | "source_excerpt" | "published_at"
+  | "id"
+  | "title"
+  | "source_name"
+  | "original_url"
+  | "source_excerpt"
+  | "published_at"
+  | "primary_category"
 >;
 
 function formatPublishedDate(value: string | null) {
@@ -56,6 +62,11 @@ export function ArticleList({
               ) : (
                 <span>Date unavailable</span>
               )}
+              {entry.primary_category ? (
+                <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-accent-soft">
+                  {entry.primary_category}
+                </span>
+              ) : null}
             </div>
             <Heading
               className="mb-0 mt-4 break-words text-lg font-semibold leading-snug tracking-[-0.03em] sm:text-xl"

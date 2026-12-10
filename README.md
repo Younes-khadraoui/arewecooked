@@ -1,6 +1,6 @@
 # Are We Cooked?
 
-A daily, editor-reviewed reading list about AI and software engineering. Articles retain their original headlines and link to their original sources; the MVP does not generate summaries.
+A daily, editor-reviewed reading list about AI and software engineering. Articles retain their original headlines and link to their original sources. Production ingestion and the public site do not generate summaries; a local-only Qwen3 4B vs. Gemma 3 4B experiment is kept separate from production.
 
 ## Local development
 
@@ -46,3 +46,47 @@ The GitHub Actions workflow runs once daily at 04:00 UTC and can also be started
 The current batch covers verified OpenAI, Google DeepMind, and Mistral RSS feeds; Hacker News, Reddit, Hugging Face Daily Papers, and arXiv APIs. Transient network errors, HTTP 408/425/429, and server errors receive up to two retries with exponential backoff and `Retry-After` support. Every run is logged to `cron_logs`; records are deduplicated by `original_url` and inserted as pending. Other corporate sources will be added when a stable public RSS/API endpoint is available.
 
 Run locally with `npm run ingest` (set `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`). Run parser tests with `npm run test:ingestion`.
+
+Daily category classification uses local Qwen3 4B in GitHub Actions and only selects uncategorized articles published within the last seven days. It is disabled by default. To test its runtime without database writes, manually dispatch the workflow and choose `category-dry-run`. After reviewing the run duration and results, set the repository Actions variable `ENABLE_DAILY_CLASSIFICATION` to `true` to enable category-only updates. The classification job does not approve or publish entries.
+
+## Local category prototype
+
+The single-article prototype uses Qwen3 4B locally and does not fetch article pages or access Supabase:
+
+```bash
+npm run categorize:test -- ./article-samples.json
+```
+
+The input is a JSON array containing `id`, `title`, and `source_excerpt`. It prints one primary category, up to two secondary categories, confidence, review status, and a short reason.
+
+The backlog classifier sends two entries in each Ollama request by default. Its mode is read-only unless explicitly opted into writes; a small live sample can be tested with:
+
+```bash
+npm run categorize:backlog -- --limit 4 --batch-size 2
+```
+
+It reads only uncategorized, non-deleted entries, truncates long excerpts at 1,200 characters, and flags truncated or low-confidence results for review. Malformed structured responses are retried as smaller batches. The model can be selected with `--model qwen3:4b` or `--model qwen3:1.7b`; the smaller model was faster but less consistent in the initial comparison. It does not change data unless explicitly invoked with a bounded `--apply` selection. A full write run requires the separate `--apply-all` flag. Keep the Supabase service-role key and Ollama local; neither is needed by the public website.
+
+The fixed taxonomy is:
+
+- New models
+- Research
+- Agents
+- Developer tools
+- Open source
+- Infrastructure
+- Security and safety
+- Policy and regulation
+- Industry
+
+## Local summary experiment
+
+The comparison harness requires a local Ollama installation and the `qwen3:4b` and `gemma3:4b` models. It reads a JSON array of `{ "id", "title", "source_excerpt" }` objects and calls each model locally with the same fixed prompt:
+
+```bash
+ollama pull qwen3:4b
+ollama pull gemma3:4b
+npm run summarize:compare -- ./article-samples.json
+```
+
+Only `source_excerpt` is used. Entries without an excerpt are reported as skipped. The harness prints both outputs and elapsed times to the terminal; it does not fetch source URLs, access Supabase, or persist summaries. Do not use its output as published content without editorial review and a separate production-scope decision.

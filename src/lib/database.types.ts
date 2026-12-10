@@ -16,6 +16,16 @@ export type FeedKind =
   | "hugging_face"
   | "arxiv";
 export type CronRunStatus = "running" | "succeeded" | "partial" | "failed";
+export type ArticleCategory =
+  | "New models"
+  | "Research"
+  | "Agents"
+  | "Developer tools"
+  | "Open source"
+  | "Infrastructure"
+  | "Security and safety"
+  | "Policy and regulation"
+  | "Industry";
 
 export type EntryRow = {
   id: string;
@@ -32,6 +42,11 @@ export type EntryRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  primary_category: ArticleCategory | null;
+  secondary_categories: ArticleCategory[];
+  category_confidence: number | null;
+  category_needs_review: boolean;
+  category_classified_at: string | null;
 };
 
 export type EntryInsert = {
@@ -49,6 +64,11 @@ export type EntryInsert = {
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;
+  primary_category?: ArticleCategory | null;
+  secondary_categories?: ArticleCategory[];
+  category_confidence?: number | null;
+  category_needs_review?: boolean;
+  category_classified_at?: string | null;
 };
 
 export type EntryUpdate = Partial<EntryInsert>;

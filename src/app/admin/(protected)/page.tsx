@@ -10,6 +10,7 @@ import { SystemHealth } from "@/app/admin/(protected)/system-health";
 import { ArticleFilters } from "@/components/articles/article-filters";
 import { Pagination } from "@/components/pagination";
 import { findArticlePlatform } from "@/lib/article-platforms";
+import { findArticleCategory } from "@/lib/article-categories";
 
 const queuePageSize = 20;
 
@@ -17,6 +18,7 @@ function adminFilterHref(
   status: "pending" | "rejected",
   platform: string,
   query: string,
+  category: string,
 ) {
   const params = new URLSearchParams();
   if (status === "rejected") {
@@ -27,6 +29,9 @@ function adminFilterHref(
   }
   if (query) {
     params.set("q", query);
+  }
+  if (category) {
+    params.set("category", category);
   }
   const queryString = params.toString();
   return queryString ? `/admin?${queryString}` : "/admin";
@@ -37,6 +42,7 @@ function adminPageHref(
   status: "pending" | "rejected",
   platform: string,
   query: string,
+  category: string,
 ) {
   const params = new URLSearchParams();
   if (status === "rejected") {
@@ -47,6 +53,9 @@ function adminPageHref(
   }
   if (query) {
     params.set("q", query);
+  }
+  if (category) {
+    params.set("category", category);
   }
   if (page > 1) {
     params.set("page", String(page));
@@ -67,6 +76,7 @@ export default async function AdminPage({
     platform?: string | string[];
     q?: string | string[];
     status?: string | string[];
+    category?: string | string[];
   }>;
 }) {
   const claims = await requireAdmin();
@@ -77,6 +87,10 @@ export default async function AdminPage({
   const platform = findArticlePlatform(platformValue);
   const searchQuery =
     typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const category =
+    typeof params.category === "string"
+      ? findArticleCategory(params.category)
+      : undefined;
   const requestedPage =
     typeof params.page === "string" && /^\d+$/.test(params.page)
       ? Math.max(1, Number(params.page))
@@ -97,6 +111,9 @@ export default async function AdminPage({
       "title",
       `%${searchQuery.replace(/[\\%_]/g, "\\$&")}%`,
     );
+  }
+  if (category) {
+    queueQuery = queueQuery.eq("primary_category", category);
   }
   queueQuery = queueQuery
     .order(activeFilter === "pending" ? "created_at" : "reviewed_at", {
@@ -154,6 +171,7 @@ export default async function AdminPage({
         activeFilter,
         platform?.value ?? "",
         searchQuery,
+        category ?? "",
       ),
     );
   }
@@ -187,6 +205,7 @@ export default async function AdminPage({
               "pending",
               platform?.value ?? "",
               searchQuery,
+              category ?? "",
             )}
           >
             Pending {pendingCountResult.count ?? 0}
@@ -202,6 +221,7 @@ export default async function AdminPage({
               "rejected",
               platform?.value ?? "",
               searchQuery,
+              category ?? "",
             )}
           >
             Rejected {rejectedCountResult.count ?? 0}
@@ -237,6 +257,7 @@ export default async function AdminPage({
             platform={platform?.value ?? ""}
             query={searchQuery}
             status={activeFilter}
+            category={category ?? ""}
           />
           {activeFilter === "pending" ? (
             <ReviewQueue entries={entries} totalCount={totalCount} />
@@ -250,6 +271,7 @@ export default async function AdminPage({
                 activeFilter,
                 platform?.value ?? "",
                 searchQuery,
+                category ?? "",
               )
             }
             page={requestedPage}

@@ -10,6 +10,10 @@
     "typecheck": "tsc --noEmit",
     "ingest": "tsx scripts/ingest.ts",
     "seed": "tsx scripts/seed.ts",
+    "summarize:compare": "tsx scripts/summarizer-prototype.ts",
+    "categorize:test": "tsx scripts/category-classifier-prototype.ts",
+    "categorize:backlog": "tsx scripts/category-classifier-backlog.ts",
+    "test:categories": "tsx --test scripts/category-classifier.test.ts",
     "test:ingestion": "tsx --test scripts/ingest.test.ts",
     "grant-admin": "node --env-file=.env.local scripts/grant-admin.mjs"
   },

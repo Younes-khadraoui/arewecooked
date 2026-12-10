@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: "0 4 * * *"
   workflow_dispatch:
+    inputs:
+      task:
+        description: "Run ingestion or a read-only category runtime test"
+        required: true
+        type: choice
+        options:
+          - ingest
+          - category-dry-run
+        default: ingest
 
 permissions:
   contents: read
@@ -14,6 +23,7 @@ concurrency:
 
 jobs:
   ingest:
+    if: github.event_name == 'schedule' || inputs.task == 'ingest'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,6 +41,68 @@ jobs:
 
       - name: Run daily ingestion
         run: npm run ingest
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+  classify-recent-articles:
+    needs: ingest
+    if: |
+      always() &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.task == 'category-dry-run') ||
+        (
+          (github.event_name == 'schedule' || inputs.task == 'ingest') &&
+          vars.ENABLE_DAILY_CLASSIFICATION == 'true' &&
+          needs.ingest.result == 'success'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start Ollama
+        run: |
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/ollama.log"
+          exit 1
+
+      - name: Download Qwen3 4B
+        run: ollama pull qwen3:4b
+
+      - name: Test category runtime without database writes
+        if: github.event_name == 'workflow_dispatch' && inputs.task == 'category-dry-run'
+        run: npm run categorize:backlog -- --published-within-days 7 --limit 6 --batch-size 2 --model qwen3:4b
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Classify recent articles
+        if: |
+          (github.event_name == 'schedule' || inputs.task == 'ingest') &&
+          vars.ENABLE_DAILY_CLASSIFICATION == 'true' &&
+          needs.ingest.result == 'success'
+        run: npm run categorize:backlog -- --published-within-days 7 --batch-size 2 --model qwen3:4b --apply
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

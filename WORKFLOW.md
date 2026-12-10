@@ -2,7 +2,7 @@
 
 ## Scope and Execution Model
 
-This workflow reflects the Phase 1 scoping outcome for the MVP: a premium editorial AI-news dashboard with no LLM-generated summarization in v1. The platform will focus on reliable ingestion, editorial review, moderation, and a polished public-facing feed.
+This workflow reflects the Phase 1 scoping outcome for the MVP: a premium editorial AI-news dashboard with no production LLM-generated summaries. A bounded local-only prototype comparing Qwen3 4B and Gemma 3 4B is approved; it must not change daily ingestion, write to Supabase, or expose summaries publicly.
 
 Project goals:
 - Build a performant public-facing editorial feed for curated AI and software-engineering developments.
@@ -18,7 +18,7 @@ Project goals:
 - [x] Confirm final stack choice: Next.js App Router with Tailwind CSS
 - [x] Confirm design direction: premium dark+light editorial experience with warm coffee-inspired palette
 - [x] Confirm that admin-only authentication is in scope for the moderation portal
-- [x] Confirm that LLM-generated summaries are intentionally deferred from the initial MVP
+- [x] Confirm production summarization remains deferred; approve an offline Qwen3 4B vs. Gemma 3 4B prototype
 - [ ] Create production-ready environment variables and Supabase project shell
 - [ ] Set repository conventions: ESLint, TypeScript strict mode, Prettier, CI checks
 
@@ -134,6 +134,29 @@ Project goals:
 - Failures must surface clear logs and anomalies rather than silently succeed
 - Each run should be inspectable in admin telemetry
 
+### Local summarization prototype (non-production)
+- [x] Add a local comparison harness using Ollama and one fixed prompt for both models
+- [x] Compare the models on identical full, partial, and missing-excerpt examples
+- [x] Evaluate factual grounding, caveat retention, useful abstention, summary length, and local runtime
+- [ ] Review results and decide separately whether production summarization should be scoped
+- Constraint: use only `source_excerpt`; do not crawl article URLs, write summaries to Supabase, alter ingestion, or publish generated content
+
+### Local category classification prototype
+- [x] Test Qwen3 4B with a fixed category taxonomy and structured JSON output
+- [x] Add primary category, up to two secondary categories, confidence, and manual-review flags
+- [x] Verify missing excerpts are skipped without database or public-site writes
+- [x] Batch multiple articles per local model request, omit generated explanations, and make live writes opt-in
+- [x] Benchmark the optimized classifier on a read-only sample before resuming the backlog
+- [x] Add safe split-and-retry for malformed model batches; final 4-item dry run completed with no DB writes
+- [x] Compare Qwen3 1.7B on the same sample; it was faster but agreed on only one of three primary labels
+- [x] Soft-delete old uncategorized pending entries older than 7 days after explicit approval; categorized records were preserved
+- [x] Add a gated daily Qwen3 4B GitHub Actions classification job for uncategorized articles from the last 7 days
+- [x] Run a local read-only seven-day sample: five classifications and one missing-excerpt skip in about 132 seconds
+- [ ] Run the GitHub Actions category-dry-run and review its duration before enabling database writes
+- [ ] Set `ENABLE_DAILY_CLASSIFICATION=true` only after the runtime dry-run is accepted
+- [ ] Calibrate ambiguous taxonomy rules on a larger representative sample
+- [ ] Review the 4,700-item backlog strategy before running classification at scale
+
 ---
 
 ## Milestone 5: Admin Moderation Portal
@@ -202,6 +225,7 @@ Project goals:
 - [x] Validate authenticated admin queue rendering, status/platform filters, and J/K selection navigation without submitting moderation actions
 - [ ] Validate approve/reject mutations end-to-end
 - [ ] Validate Netlify deployment and Supabase connectivity
+- [x] Confirm the GitHub Actions ingestion workflow is enabled and its latest manual run completed successfully
 - [ ] Confirm cron schedule is active and executed once per day at 04:00 UTC
 - [ ] Perform a final production smoke test on key public and admin routes
 

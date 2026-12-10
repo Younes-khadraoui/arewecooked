@@ -4,6 +4,7 @@ import { ArticleList } from "@/components/articles/article-list";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { findArticlePlatform } from "@/lib/article-platforms";
+import { findArticleCategory } from "@/lib/article-categories";
 
 const sources = [
   "OpenAI",
@@ -24,6 +25,7 @@ export default async function Home({
     platform?: string | string[];
     q?: string | string[];
     sort?: string | string[];
+    category?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -33,10 +35,14 @@ export default async function Home({
   const searchQuery =
     typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const sort = params.sort === "oldest" ? "oldest" : "latest";
+  const category =
+    typeof params.category === "string"
+      ? findArticleCategory(params.category)
+      : undefined;
   const supabase = await createClient();
   let query = supabase
     .from("entries")
-    .select("id,title,source_name,original_url,source_excerpt,published_at")
+    .select("id,title,source_name,original_url,source_excerpt,published_at,primary_category")
     .eq("status", "published")
     .is("deleted_at", null)
     .order("published_at", { ascending: sort === "oldest", nullsFirst: false })
@@ -45,6 +51,9 @@ export default async function Home({
 
   if (platform) {
     query = query.in("source_name", [...platform.sourceNames]);
+  }
+  if (category) {
+    query = query.eq("primary_category", category);
   }
   if (searchQuery) {
     query = query.ilike("title", `%${searchQuery.replace(/[\\%_]/g, "\\$&")}%`);
@@ -171,6 +180,7 @@ export default async function Home({
             platform={platform?.value ?? ""}
             query={searchQuery}
             sort={sort}
+            category={category ?? ""}
           />
           <ArticleList
             emptyMessage="No published articles match these filters yet."
@@ -183,7 +193,7 @@ export default async function Home({
             </p>
             <Link
               className="inline-flex min-h-10 items-center justify-center rounded-lg border border-accent/40 bg-accent/10 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent/20"
-              href={`/articles${platform || searchQuery || sort !== "latest" ? `?${new URLSearchParams({ ...(platform ? { platform: platform.value } : {}), ...(searchQuery ? { q: searchQuery } : {}), ...(sort !== "latest" ? { sort } : {}) })}` : ""}`}
+              href={`/articles${platform || searchQuery || sort !== "latest" || category ? `?${new URLSearchParams({ ...(platform ? { platform: platform.value } : {}), ...(searchQuery ? { q: searchQuery } : {}), ...(sort !== "latest" ? { sort } : {}), ...(category ? { category } : {}) })}` : ""}`}
             >
               See all articles
             </Link>
