@@ -5,6 +5,7 @@ import {
   classifyBatchWithFallback,
   ClassificationFormatError,
   parseBatchClassification,
+  type ClassificationArticle,
 } from "./category-classifier.ts";
 
 test("parses a complete batch and flags truncated excerpts for review", () => {
@@ -149,6 +150,49 @@ test("splits malformed batches into smaller requests without losing valid entrie
   assert.deepEqual(
     outcome.classified.map(({ id }) => id),
     ["one", "two"],
+  );
+  assert.equal(outcome.failures.length, 0);
+});
+
+test("retries a malformed single-article response once", async () => {
+  let requestCount = 0;
+  const article: ClassificationArticle = {
+    id: "one",
+    title: "Paper",
+    source_name: "arXiv cs.AI",
+    feed_kind: "arxiv",
+    source_excerpt: "A technical study.",
+  };
+  const outcome = await classifyBatchWithFallback(
+    [article],
+    {},
+    async () => {
+      requestCount += 1;
+      if (requestCount === 1) {
+        throw new ClassificationFormatError(
+          "The model returned an invalid input index.",
+        );
+      }
+      return [
+        {
+          id: article.id,
+          classification: {
+            primary: "Research",
+            secondary: [],
+            confidence: 0.9,
+            needsReview: false,
+          },
+          elapsedMs: 100,
+          excerptTruncated: false,
+        },
+      ];
+    },
+  );
+
+  assert.equal(requestCount, 2);
+  assert.deepEqual(
+    outcome.classified.map(({ id }) => id),
+    ["one"],
   );
   assert.equal(outcome.failures.length, 0);
 });

@@ -147,7 +147,7 @@ Project goals:
 - [x] Verify missing excerpts are skipped without database or public-site writes
 - [x] Batch multiple articles per local model request, omit generated explanations, and make live writes opt-in
 - [x] Benchmark the optimized classifier on a read-only sample before resuming the backlog
-- [x] Add safe split-and-retry for malformed model batches; final 4-item dry run completed with no DB writes
+- [x] Add safe split-and-retry for malformed model batches; retry a malformed single-article response once; dry-runs never write to DB
 - [x] Compare Qwen3 1.7B on the same sample; it was faster but agreed on only one of three primary labels
 - [x] Include source name/feed kind in classification; force arXiv/Hugging Face Daily Papers primary category to Research
 - [x] Rerun the six questionable examples locally in read-only mode; the identified research items now classify as Research
@@ -156,7 +156,8 @@ Project goals:
 - [x] Run a local read-only seven-day sample: five classifications and one missing-excerpt skip in about 132 seconds
 - [x] Run the GitHub Actions category-dry-run: 6/6 classified, 0 failures, 112 seconds inference, 4m18s total job, and no database writes
 - [ ] Review sample labels and calibrate category rules before enabling database writes
-- [ ] Push metadata-aware classifier changes and rerun the GitHub Actions category-dry-run before enabling writes
+- [x] Push metadata-aware classifier changes and rerun the GitHub Actions category-dry-run; first rerun classified 5/6 and exposed a malformed single-article response
+- [ ] Push bounded single-article retry fix and rerun the GitHub Actions category-dry-run before enabling writes
 - [ ] Set `ENABLE_DAILY_CLASSIFICATION=true` only after the runtime dry-run is accepted
 - [ ] Calibrate ambiguous taxonomy rules on a larger representative sample
 - [ ] Review the 4,700-item backlog strategy before running classification at scale

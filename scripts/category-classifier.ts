@@ -310,11 +310,36 @@ export async function classifyBatchWithFallback(
   } catch (error) {
     const failure =
       error instanceof Error ? error : new Error(String(error));
-    if (!(error instanceof ClassificationFormatError) || articles.length === 1) {
+    if (!(error instanceof ClassificationFormatError)) {
       return {
         classified: [],
         failures: articles.map(({ id }) => ({ id, error: failure })),
       };
+    }
+
+    if (articles.length === 1) {
+      try {
+        return {
+          classified: await classifier(articles, options),
+          failures: [],
+        };
+      } catch (retryError) {
+        const retryFailure =
+          retryError instanceof Error
+            ? retryError
+            : new Error(String(retryError));
+        const combinedFailure = new Error(
+          `Single-article retry failed. Initial response: ${failure.message} Retry response: ${retryFailure.message}`,
+          { cause: retryFailure },
+        );
+        return {
+          classified: [],
+          failures: articles.map(({ id }) => ({
+            id,
+            error: combinedFailure,
+          })),
+        };
+      }
     }
 
     const midpoint = Math.ceil(articles.length / 2);
