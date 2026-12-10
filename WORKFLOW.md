@@ -149,10 +149,14 @@ Project goals:
 - [x] Benchmark the optimized classifier on a read-only sample before resuming the backlog
 - [x] Add safe split-and-retry for malformed model batches; final 4-item dry run completed with no DB writes
 - [x] Compare Qwen3 1.7B on the same sample; it was faster but agreed on only one of three primary labels
+- [x] Include source name/feed kind in classification; force arXiv/Hugging Face Daily Papers primary category to Research
+- [x] Rerun the six questionable examples locally in read-only mode; the identified research items now classify as Research
 - [x] Soft-delete old uncategorized pending entries older than 7 days after explicit approval; categorized records were preserved
 - [x] Add a gated daily Qwen3 4B GitHub Actions classification job for uncategorized articles from the last 7 days
 - [x] Run a local read-only seven-day sample: five classifications and one missing-excerpt skip in about 132 seconds
-- [ ] Run the GitHub Actions category-dry-run and review its duration before enabling database writes
+- [x] Run the GitHub Actions category-dry-run: 6/6 classified, 0 failures, 112 seconds inference, 4m18s total job, and no database writes
+- [ ] Review sample labels and calibrate category rules before enabling database writes
+- [ ] Push metadata-aware classifier changes and rerun the GitHub Actions category-dry-run before enabling writes
 - [ ] Set `ENABLE_DAILY_CLASSIFICATION=true` only after the runtime dry-run is accepted
 - [ ] Calibrate ambiguous taxonomy rules on a larger representative sample
 - [ ] Review the 4,700-item backlog strategy before running classification at scale

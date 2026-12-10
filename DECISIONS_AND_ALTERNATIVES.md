@@ -178,6 +178,9 @@ No model is selected for production. Compare factual fidelity, coverage of the m
 - With explicit approval, 4,310 uncategorized pending articles older than seven days were soft-deleted; 360 old pending categorized articles and all five categorized published/rejected records were retained. No recent records were changed by the cleanup.
 - Daily Qwen3 4B classification is configured in the GitHub Actions workflow for articles from the last seven days. It remains gated off until a manual Actions dry-run validates model download and runtime; enabling writes requires the repository variable `ENABLE_DAILY_CLASSIFICATION=true`.
 - A local read-only seven-day dry run processed six entries (five with excerpts, one skipped) in about 132 seconds. The Actions-runner test is still pending; the workflow variable was not enabled.
+- After push, the GitHub Actions `category-dry-run` succeeded: all six sample entries classified in about 112 seconds of inference; full job time including setup/model download was 4m18s. No database rows were changed.
+- A fresh read-only count found 223 uncategorized pending records within the seven-day classification window. The test classifications include at least one likely taxonomy error (a research paper labeled New models), so daily writes remain disabled pending category-rule calibration and a bounded catch-up plan.
+- The classifier now includes `source_name` and `feed_kind`, and deterministically sets `arxiv` and `hugging_face` entries to primary Research. A read-only rerun of the same six examples corrected Program2Video, OSCP, and the robot-behavior paper to Research; the company partnership remained Industry. This local revision has not yet been pushed or tested in GitHub Actions.
 
 ### Alternatives evaluated
 - No summaries: remains the production behavior and avoids hallucination and maintenance risk.

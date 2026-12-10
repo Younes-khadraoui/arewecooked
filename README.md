@@ -65,7 +65,7 @@ The backlog classifier sends two entries in each Ollama request by default. Its 
 npm run categorize:backlog -- --limit 4 --batch-size 2
 ```
 
-It reads only uncategorized, non-deleted entries, truncates long excerpts at 1,200 characters, and flags truncated or low-confidence results for review. Malformed structured responses are retried as smaller batches. The model can be selected with `--model qwen3:4b` or `--model qwen3:1.7b`; the smaller model was faster but less consistent in the initial comparison. It does not change data unless explicitly invoked with a bounded `--apply` selection. A full write run requires the separate `--apply-all` flag. Keep the Supabase service-role key and Ollama local; neither is needed by the public website.
+It reads only uncategorized, non-deleted entries, includes source name and feed kind, truncates long excerpts at 1,200 characters, and flags truncated or low-confidence results for review. arXiv and Hugging Face Daily Papers entries are deterministically assigned Research as their primary category; other sources are classified by Qwen3 4B. Malformed structured responses are retried as smaller batches. The model can be selected with `--model qwen3:4b` or `--model qwen3:1.7b`; the smaller model was faster but less consistent in the initial comparison. It does not change data unless explicitly invoked with a bounded `--apply` selection. A full write run requires the separate `--apply-all` flag. Keep the Supabase service-role key and Ollama local; neither is needed by the public website.
 
 The fixed taxonomy is:
 

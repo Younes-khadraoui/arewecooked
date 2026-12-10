@@ -39,8 +39,20 @@ test("classifies a group in one compact structured Ollama request", async () => 
   let requestCount = 0;
   const result = await classifyBatch(
     [
-      { id: "one", title: "Paper", source_excerpt: "A technical study." },
-      { id: "two", title: "Tool", source_excerpt: "A developer API." },
+      {
+        id: "one",
+        title: "Paper",
+        source_name: "arXiv cs.AI",
+        feed_kind: "arxiv",
+        source_excerpt: "A technical study.",
+      },
+      {
+        id: "two",
+        title: "Tool",
+        source_name: "OpenAI",
+        feed_kind: "rss",
+        source_excerpt: "A developer API.",
+      },
     ],
     {
       fetcher: async (_input, init) => {
@@ -54,12 +66,14 @@ test("classifies a group in one compact structured Ollama request", async () => 
         assert.equal(request.options.num_predict, 128);
         assert.match(request.prompt, /"index": 0/);
         assert.match(request.prompt, /"index": 1/);
+        assert.match(request.prompt, /"feed_kind": "arxiv"/);
+        assert.match(request.prompt, /"feed_kind": "rss"/);
         return Response.json({
           response: JSON.stringify({
             classifications: [
               {
                 index: 0,
-                primary: "Research",
+                primary: "New models",
                 secondary: [],
                 confidence: 0.9,
                 needsReview: false,
@@ -96,8 +110,20 @@ test("splits malformed batches into smaller requests without losing valid entrie
   let requestCount = 0;
   const outcome = await classifyBatchWithFallback(
     [
-      { id: "one", title: "Paper", source_excerpt: "A technical study." },
-      { id: "two", title: "Tool", source_excerpt: "A developer API." },
+      {
+        id: "one",
+        title: "Paper",
+        source_name: "arXiv cs.AI",
+        feed_kind: "arxiv",
+        source_excerpt: "A technical study.",
+      },
+      {
+        id: "two",
+        title: "Tool",
+        source_name: "OpenAI",
+        feed_kind: "rss",
+        source_excerpt: "A developer API.",
+      },
     ],
     {},
     async (articles) => {

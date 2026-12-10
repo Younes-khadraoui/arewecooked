@@ -159,7 +159,7 @@ async function fetchPage(
   publishedWithinDays: number | null,
 ): Promise<BacklogEntry[]> {
   const params = new URLSearchParams({
-    select: "id,title,source_excerpt,status",
+    select: "id,title,source_name,feed_kind,source_excerpt,status",
     deleted_at: "is.null",
     primary_category: "is.null",
     category_needs_review: "eq.false",
@@ -187,7 +187,7 @@ async function fetchEntries(
 ): Promise<BacklogEntry[]> {
   if (ids) {
     const path = new URLSearchParams({
-      select: "id,title,source_excerpt,status",
+      select: "id,title,source_name,feed_kind,source_excerpt,status",
       id: `in.(${ids.join(",")})`,
       deleted_at: "is.null",
       primary_category: "is.null",
